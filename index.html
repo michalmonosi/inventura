@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Inventúra" />
+  <title>Inventúra Skener</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header & Stats -->
+    <header class="app-header">
+      <div class="header-title">
+        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+          <line x1="7" y1="8" x2="7" y2="16" />
+          <line x1="11" y1="8" x2="11" y2="16" />
+          <line x1="14" y1="8" x2="14" y2="16" />
+          <line x1="17" y1="8" x2="17" y2="16" />
+        </svg>
+        <h1>Inventúra</h1>
+      </div>
+      <div class="header-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Kódov:</span>
+          <strong id="totalItemsCount">0</strong>
+        </div>
+        <div class="stat-pill stat-pill-accent">
+          <span class="stat-label">Kusov:</span>
+          <strong id="totalPiecesCount">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Camera / Scanner Section -->
+    <section class="scanner-section" id="scannerSection">
+      <div class="scanner-wrapper">
+        <div id="reader" class="scanner-view"></div>
+
+        <!-- Laser overlay when camera is active -->
+        <div id="scannerOverlay" class="scanner-overlay">
+          <div class="scan-frame">
+            <div class="scan-laser"></div>
+          </div>
+          <p class="scan-hint">Namierte na EAN-13, EAN-8 alebo QR kód</p>
+        </div>
+
+        <!-- Fallback / Status message inside camera box -->
+        <div id="cameraStatusBox" class="camera-status-box hidden">
+          <p id="cameraStatusText">Spúšťam fotoaparát...</p>
+          <button type="button" id="btnRetryCamera" class="btn btn-primary">
+            Zapnúť fotoaparát
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Scanner Controls (Thumb-accessible bar below camera) -->
+      <div class="scanner-controls">
+        <button type="button" id="btnToggleCamera" class="btn btn-control" aria-label="Pozastaviť alebo zapnúť kameru">
+          <span id="toggleCameraIcon">⏸</span>
+          <span id="toggleCameraLabel">Pozastaviť</span>
+        </button>
+        <button type="button" id="btnTorch" class="btn btn-control hidden" aria-label="Blesk">
+          <span>🔦</span>
+          <span>Blesk</span>
+        </button>
+        <button type="button" id="btnManualAdd" class="btn btn-control btn-control-highlight">
+          <span>⌨️</span>
+          <span>Zadať kód ručne</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Scanned Items List Section -->
+    <main class="list-section">
+      <div class="list-header">
+        <h2>Naskenované položky</h2>
+        <button type="button" id="btnClearAll" class="btn-text-danger hidden">
+          Vymazať všetko
+        </button>
+      </div>
+
+      <div class="search-bar-wrapper" id="searchWrapper">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Hľadať kód v zozname..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="itemsList" class="items-list">
+        <!-- Items rendered dynamically by app.js -->
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <p class="empty-title">Zatiaľ žiadne naskenované položky</p>
+        <p class="empty-subtitle">Naskenujte čiarový kód kamerou hore alebo kliknite na „Zadať kód ručne“.</p>
+      </div>
+    </main>
+
+    <!-- Sticky Bottom Action Bar for One-Handed Operation -->
+    <footer class="bottom-bar">
+      <button type="button" id="btnExportCsv" class="btn btn-export" disabled>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Exportovať do CSV (Excel)</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Bottom Sheet Modal for Entering / Editing Quantity (One-Handed Thumb Zone) -->
+  <div id="entryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+
+      <div class="sheet-header">
+        <span id="modalTitle" class="sheet-subtitle">Naskenovaný kód</span>
+        <button type="button" id="btnCloseModal" class="btn-close-sheet" aria-label="Zavrieť">✕</button>
+      </div>
+
+      <!-- Manual code input (shown only when entering code manually) -->
+      <div id="manualCodeGroup" class="manual-code-group hidden">
+        <label for="manualCodeInput" class="field-label">Čiarový / QR kód</label>
+        <input
+          type="text"
+          id="manualCodeInput"
+          class="code-input"
+          placeholder="Zadajte číslo kódu..."
+          autocomplete="off"
+        />
+      </div>
+
+      <!-- Scanned code display -->
+      <div id="scannedCodeDisplayBox" class="scanned-code-box">
+        <div id="scannedFormatBadge" class="format-badge">EAN</div>
+        <div id="scannedCodeText" class="scanned-code-value">8580000000000</div>
+      </div>
+
+      <!-- Existing item notice when duplicate code is scanned -->
+      <div id="existingItemNotice" class="existing-notice hidden">
+        <div class="existing-notice-info">
+          V zozname už máte <strong id="existingQtyValue">0 ks</strong> tohto kódu.
+        </div>
+        <div class="mode-switch" role="group" aria-label="Spôsob uloženia">
+          <button type="button" id="btnModeAdd" class="mode-btn active">Pripočítať (+)</button>
+          <button type="button" id="btnModeSet" class="mode-btn">Prepísať (=)</button>
+        </div>
+      </div>
+
+      <!-- Large Quantity Input & One-Handed Quick Buttons -->
+      <div class="qty-section">
+        <label for="qtyInput" id="qtyLabel" class="field-label">Počet kusov</label>
+        <div class="qty-input-row">
+          <button type="button" class="btn-qty-step" data-delta="-1" aria-label="Menej o 1">−1</button>
+          <input
+            type="number"
+            id="qtyInput"
+            class="qty-input"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            min="1"
+            step="1"
+            value="1"
+          />
+          <button type="button" class="btn-qty-step" data-delta="1" aria-label="Viac o 1">+1</button>
+        </div>
+
+        <div class="qty-quick-Chips">
+          <button type="button" class="chip-btn" data-delta="5">+5</button>
+          <button type="button" class="chip-btn" data-delta="10">+10</button>
+          <button type="button" class="chip-btn" data-delta="20">+20</button>
+          <button type="button" class="chip-btn" data-set="1">Reset (1)</button>
+        </div>
+      </div>
+
+      <!-- Big Save Button in Bottom Thumb Zone -->
+      <div class="sheet-actions">
+        <button type="button" id="btnSaveItem" class="btn btn-save">
+          ✓ Uložiť položku
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "Inventúra Skener",
+  "short_name": "Inventúra",
+  "description": "Mobilná webová aplikácia na inventúru v obchode so skenerom čiarových a QR kódov.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
